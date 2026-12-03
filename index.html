@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bujhar Coaching Centre</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- TOP HEADER (SHOWN AFTER LOGIN - 2 CLEAN ROWS, ZERO OVERLAP) -->
+  <header id="mainHeader" class="hidden">
+    <div class="header-top">
+      <button class="menu-btn" onclick="toggleDrawer()" aria-label="Open Slide Menu">☰</button>
+      <div class="brand-inline">
+        <img id="headerLogoImg" class="app-brand-logo" src="app-icon.png" onerror="this.src='logo.svg'" alt="Bujhar Coaching Centre" />
+        <div class="brand-text-wrap">
+          <h1 id="headerBrandTitle">Bujhar Coaching Centre</h1>
+          <small id="netStatus">Online Mode · Sync Ready</small>
+        </div>
+      </div>
+    </div>
+    <div class="header-bottom">
+      <span class="badge" id="activeRoleBadge"></span>
+      <div class="header-actions">
+        <span class="badge lock-b" id="queueBadge">Pending: 0</span>
+        <button class="warn sm" onclick="manualFirebaseSync()">Sync</button>
+        <button class="secondary sm" onclick="logoutUser()">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SLIDE-OUT FOLDER DRAWER -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+  <aside id="slideDrawer" class="slide-drawer">
+    <div class="drawer-header">
+      <div class="drawer-brand-row">
+        <img id="drawerLogoImg" class="app-brand-logo" src="app-icon.png" onerror="this.src='logo.svg'" alt="Logo" />
+        <span class="drawer-title" id="drawerBrandTitle">Bujhar Coaching</span>
+      </div>
+      <button class="secondary sm" style="margin:0;" onclick="toggleDrawer(false)">✕</button>
+    </div>
+
+    <div class="drawer-section-label">App Folders (Slide Open)</div>
+    <button id="drawerAdminBtn" class="drawer-item" data-folder="folderAdmin" onclick="openFolderFromDrawer('folderAdmin')">
+      <span>🔐 Admin & Credentials</span><span>›</span>
+    </button>
+    <button class="drawer-item" data-folder="folderAttendance" onclick="openFolderFromDrawer('folderAttendance')">
+      <span>📸 Attendance</span><span>›</span>
+    </button>
+    <button class="drawer-item" data-folder="folderHomework" onclick="openFolderFromDrawer('folderHomework')">
+      <span>📚 Homework & Notices</span><span>›</span>
+    </button>
+    <button class="drawer-item" data-folder="folderFees" onclick="openFolderFromDrawer('folderFees')">
+      <span>💳 Fees & Payment</span><span>›</span>
+    </button>
+    <button class="drawer-item" data-folder="folderExam" onclick="openFolderFromDrawer('folderExam')">
+      <span>📝 Mock Test & A4 Paper</span><span>›</span>
+    </button>
+    <button class="drawer-item" data-folder="folderMcq" onclick="openFolderFromDrawer('folderMcq')">
+      <span>🧠 2,00,000+ Mock Practice</span><span>›</span>
+    </button>
+    <button class="drawer-item" data-folder="folderClasses" onclick="openFolderFromDrawer('folderClasses')">
+      <span>🎥 In-App Classes</span><span>›</span>
+    </button>
+
+    <div class="drawer-section-label">Quick Actions</div>
+    <button class="outline full" style="margin-top:4px;" onclick="collapseAllFolders(); toggleDrawer(false);">Hide / Close All Folders</button>
+    <button class="danger full" style="margin-top:8px;" onclick="logoutUser()">Logout Safely</button>
+  </aside>
+
+  <div class="container">
+    <!-- ==================== CLEAN EMERALD SIGN IN SCREEN (PIC 4 STYLE) ==================== -->
+    <div id="authSection" class="login-shell">
+      <div class="login-brand">
+        <img id="loginLogoImg" class="app-brand-logo" src="app-icon.png" onerror="this.src='logo.svg'" alt="Bujhar Coaching Centre" />
+        <div>
+          <h2 id="loginBrandTitle">Bujhar Coaching Centre</h2>
+          <p id="loginBrandTagline">Learn · Attend · Grow</p>
+        </div>
+      </div>
+
+      <div class="role-pills">
+        <button type="button" class="role-pill active" data-role="ADMIN" onclick="selectLoginRole('ADMIN')">Admin</button>
+        <button type="button" class="role-pill" data-role="TEACHER" onclick="selectLoginRole('TEACHER')">Teacher</button>
+        <button type="button" class="role-pill" data-role="STUDENT" onclick="selectLoginRole('STUDENT')">Student</button>
+      </div>
+
+      <div class="card">
+        <h2 id="loginHeading">Sign in as admin</h2>
+
+        <label id="loginIdentifierLabel" for="loginIdentifier">Phone, WhatsApp, Email or Admin ID</label>
+        <input type="text" id="loginIdentifier" autocomplete="off" placeholder="Enter Phone, WhatsApp, Email or ID" />
+
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" autocomplete="off" placeholder="Enter password" />
+
+        <button type="button" id="loginSubmitBtn" class="full" onclick="signIn()">Sign in</button>
+
+        <!-- Hidden by default; Admin can enable/disable from Admin Panel & auto-hides after reset -->
+        <button type="button" id="loginForgotBtn" class="outline full hidden" onclick="toggleLoginForgotBox()">Forgot Password?</button>
+
+        <div id="loginForgotBox" class="sub-card hidden" style="margin-top:14px;">
+          <h3>Admin Password Recovery</h3>
+          <label>Registered Phone / WhatsApp</label>
+          <input type="tel" id="recPhone" placeholder="10-digit registered number" />
+          <label>Registered Email</label>
+          <input type="email" id="recEmail" placeholder="Registered admin email" />
+          <label>New Password</label>
+          <input type="password" id="recNewPass" placeholder="Create new password" />
+          <button type="button" class="full" onclick="recoverAdminOnLogin()">Reset & Hide Option</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== FOLDER-BY-FOLDER MAIN APP DASHBOARD ==================== -->
+    <div id="appSection" class="hidden">
+      <!-- Shown ONLY to Teacher & Student (displays ONLY their own details) -->
+      <div id="myOwnProfileBox" class="info-banner hidden">
+        <span id="myOwnProfileText"></span>
+      </div>
+
+      <div class="folder-quick-bar no-print">
+        <span style="color:var(--muted);font-size:0.84rem;">Tap any folder to slide open or hide · Use ☰ for Slide Menu</span>
+        <button class="outline sm" style="margin:0;" onclick="collapseAllFolders()">Hide All Folders</button>
+      </div>
+
+      <!-- ==================== FOLDER 1: ADMIN CONTROL & CREDENTIALS (ADMIN ONLY) ==================== -->
+      <section id="folderAdmin" class="folder-box main-folder hidden">
+        <button type="button" class="folder-head" onclick="toggleFolder('folderAdmin')">
+          <div class="folder-head-left">
+            <span class="folder-icon">🔐</span>
+            <div class="folder-title-wrap">
+              <span class="folder-title">Admin Control &amp; All IDs / Passwords</span>
+              <span class="folder-sub">First/Second Admin, Create Accounts, Forgot Password &amp; Slide Controls</span>
+            </div>
+          </div>
+          <span class="folder-chevron">▼</span>
+        </button>
+
+        <div class="folder-body">
+          <div id="demoAdminWarning" class="warn-banner">
+            <strong>Demo Admin Active:</strong> Open <strong>Admin Setup</strong> below, save your <strong>First Admin</strong>, then delete Demo Admin permanently.
+          </div>
+
+          <div class="sub-card">
+            <p id="firstAdminSummary" style="margin:0 0 6px;"></p>
+            <p id="secondAdminSummary" style="margin:0;"></p>
+          </div>
+
+          <!-- SUB-FOLDER 1A: SET FIRST / SECOND ADMIN (LOCKS & HIDES AFTER SAVE) -->
+          <div id="subAdminSetup" class="subfolder-box">
+            <button type="button" class="subfolder-head" onclick="toggleSubFolder('subAdminSetup')">
+              <span>📁 First Admin &amp; Second Admin Setup</span>
+              <span class="badge" id="adminSetupStatusBadge">Setup</span>
+            </button>
+            <div class="subfolder-body">
+              <div class="toggle-row">
+                <span>Keep Single Admin Only (1 Admin — hides Second Admin)</span>
+                <label class="switch">
+                  <input type="checkbox" id="singleAdminLockChk" onchange="toggleSingleAdminMode()" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="grid-2" style="margin-top:10px;">
+                <div class="sub-card" style="margin-bottom:0;">
+                  <h3>First Admin</h3>
+                  <!-- Shown when locked after first save -->
+                  <div id="firstAdminLockedNotice" class="hidden">
+                    <p style="color:var(--muted);font-size:0.86rem;margin:0 0 10px;">
+                      First Admin is saved &amp; locked (hidden) for safety.
+                    </p>
+                    <button type="button" class="outline sm" onclick="unlockFirstAdminForm()">Unlock to Edit First Admin</button>
+                  </div>
+                  <!-- Form inputs (auto-hidden after save!) -->
+                  <div id="firstAdminFormInputs">
+                    <label>Full Name</label>
+                    <input type="text" id="firstAdminName" placeholder="e.g. Mukesh Roy" />
+                    <label>Phone Number</label>
+                    <input type="tel" id="firstAdminPhone" placeholder="10-digit Phone" />
+                    <label>WhatsApp Number</label>
+                    <input type="tel" id="firstAdminWhatsapp" placeholder="10-digit WhatsApp" />
+                    <label>Email Address</label>
+                    <input type="email" id="firstAdminEmail" placeholder="admin@example.com" />
+                    <label>Password</label>
+                    <input type="text" id="firstAdminPass" placeholder="Create strong password" />
+                    <button type="button" class="full" onclick="saveAdminSlot('FIRST')">Save &amp; Lock First Admin</button>
+                  </div>
+                </div>
+
+                <div id="secondAdminFormBox" class="sub-card" style="margin-bottom:0;">
+                  <h3>Second Admin (Optional)</h3>
+                  <label>Full Name</label>
+                  <input type="text" id="secondAdminName" placeholder="Second Admin Name" />
+                  <label>Phone Number</label>
+                  <input type="tel" id="secondAdminPhone" placeholder="10-digit Phone" />
+                  <label>WhatsApp Number</label>
+                  <input type="tel" id="secondAdminWhatsapp" placeholder="10-digit WhatsApp" />
+                  <label>Email Address</label>
+                  <input type="email" id="secondAdminEmail" placeholder="admin2@example.com" />
+                  <label>Password</label>
+                  <input type="text" id="secondAdminPass" placeholder="Create strong password" />
+                  <button type="button" class="full" onclick="saveAdminSlot('SECOND')">Save &amp; Hide Second Admin</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-FOLDER 1-LOGO: CUSTOM APP LOGO & BRANDING (PICK FROM PHONE GALLERY) -->
+          <div id="subCustomLogo" class="subfolder-box">
+            <button type="button" class="subfolder-head" onclick="toggleSubFolder('subCustomLogo')">
+              <span>🖼️ Custom App Logo &amp; Centre Name</span>
+              <span class="badge" id="logoStatusBadge">Default</span>
+            </button>
+            <div class="subfolder-body">
+              <div class="logo-preview-wrap">
+                <img id="logoPreviewImg" class="logo-preview-img app-brand-logo" src="app-icon.png" onerror="this.src='logo.svg'" alt="Logo Preview" />
+                <div>
+                  <strong style="display:block;margin-bottom:4px;">Current App Logo</strong>
+                  <small style="color:var(--muted);display:block;">Choose your PNG/JPG logo from phone gallery. It updates Login, Header, Receipts &amp; A4 Question Papers automatically.</small>
+                </div>
+              </div>
+
+              <label for="customLogoFile">Select Logo from Phone Gallery (PNG / JPG)</label>
+              <input type="file" id="customLogoFile" accept="image/*" onchange="previewSelectedLogo(this)" />
+
+              <label for="customCentreName">Coaching Centre Name</label>
+              <input type="text" id="customCentreName" placeholder="Bujhar Coaching Centre" />
+
+              <label for="customCentreTagline">Tagline</label>
+              <input type="text" id="customCentreTagline" placeholder="Learn · Attend · Grow" />
+
+              <div class="grid-2" style="margin-top:8px;">
+                <button type="button" class="full" onclick="saveCustomBranding()">Save &amp; Apply Logo</button>
+                <button type="button" class="outline full" onclick="resetCustomBranding()">Reset Default Logo</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-FOLDER 1B: CREATE TEACHER / STUDENT (AUTO-HIDES AFTER CREATION) -->
+          <div id="subCreateMember" class="subfolder-box">
+            <button type="button" class="subfolder-head" onclick="toggleSubFolder('subCreateMember')">
+              <span>📁 Create Teacher / Student Account</span>
+              <span class="badge" id="createMemberStatusBadge">0 Saved</span>
+            </button>
+            <div class="subfolder-body">
+              <div class="grid-2">
+                <div>
+                  <label>Account Type</label>
+                  <select id="newMemberRole">
+                    <option value="STUDENT">Student</option>
+                    <option value="TEACHER">Teacher</option>
+                  </select>
+                  <label>Full Name</label>
+                  <input type="text" id="newMemberName" placeholder="Full Name" />
+                  <label>User ID</label>
+                  <input type="text" id="newMemberId" placeholder="e.g. STU101 or TCH01" />
+                </div>
+                <div>
+                  <label>Password</label>
+                  <input type="text" id="newMemberPass" placeholder="Assigned Password" />
+                  <label>Phone Number</label>
+                  <input type="tel" id="newMemberPhone" placeholder="Phone Number" />
+                  <label>WhatsApp Number</label>
+                  <input type="tel" id="newMemberWhatsapp" placeholder="WhatsApp Number" />
+                </div>
+              </div>
+              <label for="newMemberClass">Class / Batch (For Student Class-wise Assignment)</label>
+              <select id="newMemberClass">
+                <option value="All Classes">All Classes (সকল ক্লাস)</option>
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10 (Madhyamik)">Class 10 (Madhyamik)</option>
+                <option value="Class 11">Class 11</option>
+                <option value="Class 12 (HS)">Class 12 (HS)</option>
+                <option value="Competitive / Spoken English">Competitive / Spoken English</option>
+                <option value="Other">Other</option>
+              </select>
+              <button type="button" class="full" onclick="createMemberAccount()">Create Account &amp; Hide Form</button>
+            </div>
+          </div>
+
+          <!-- SUB-FOLDER 1C: ALL LOGIN CREDENTIALS (ADMIN ONLY VIEW) -->
+          <div id="subAllCreds" class="subfolder-box">
+            <button type="button" class="subfolder-head" onclick="toggleSubFolder('subAllCreds')">
+              <span>📁 All IDs &amp; Passwords (Admin Only)</span>
+              <span class="badge">Private</span>
+            </button>
+            <div class="subfolder-body">
+              <h3>Active Admin Accounts</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Slot</th><th>Name</th><th>ID</th><th>Password</th><th>Contact</th><th>Action</th></tr>
+                  </thead>
+                  <tbody id="adminsTableBody"></tbody>
+                </table>
+              </div>
+
+              <h3 style="margin-top:16px;">All Teachers &amp; Students</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>ID</th><th>Password</th><th>Name</th><th>Role</th><th>Phone/WA</th><th>Action</th></tr>
+                  </thead>
+                  <tbody id="usersTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-FOLDER 1D: FORGOT / RESET PASSWORD (HIDEABLE AFTER WORK DONE) -->
+          <div id="subForgotPass" class="subfolder-box">
+            <button type="button" class="subfolder-head" onclick="toggleSubFolder('subForgotPass')">
+              <span>🔑 Forgot / Reset Password</span>
+              <span class="badge warn-b">Hideable</span>
+            </button>
+            <div class="subfolder-body">
+              <label>Select Account (Admin / Teacher / Student)</label>
+              <select id="resetUserSelect"></select>
+
+              <label>New Password</label>
+              <input type="text" id="resetNewPassword" placeholder="Enter new password" />
+
+              <div class="toggle-row">
+                <span>Hide Forgot Password folder automatically after reset</span>
+                <label class="switch">
+                  <input type="checkbox" id="hideForgotAfterResetChk" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <button type="button" class="full" onclick="resetSelectedPassword()">Reset Password</button>
+                <button type="button" class="outline full" onclick="hideForgotPasswordFolder()">Hide This Option Now</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-FOLDER 1E: FIREBASE SETTINGS (AUTO-HIDES AFTER SAVE) -->
+                    <!-- SUB-FOLDER 1-PAY: PHONEPE UPI / QR / RAZORPAY SETTINGS -->
+          <div id="subPaymentSettings" class="subfolder-box">
+            <button type="button" class="subfolder-head" onclick="toggleSubFolder('subPaymentSettings')">
+              <span>💳 PhonePe UPI &amp; Payment Settings</span>
+              <span class="badge" id="paySettingsStatusBadge">UPI Set ✓</span>
+            </button>
+            <div class="subfolder-body">
+              <label for="adminUpiIdInput">PhonePe / UPI ID</label>
+              <input type="text" id="adminUpiIdInput" placeholder="7797901251@ybl" />
+
+              <label for="adminUpiNameInput">Payee Name (Shown in PhonePe)</label>
+              <input type="text" id="adminUpiNameInput" placeholder="Bujhar Coaching Centre" />
+
+              <label for="adminRazorpayLinkInput">Razorpay Payment Link (Optional)</label>
+              <input type="url" id="adminRazorpayLinkInput" placeholder="https://rzp.io/l/your-link" />
+
+              <label for="adminQrFileInput">Upload PhonePe QR Code Image (Optional)</label>
+              <input type="file" id="adminQrFileInput" accept="image/*" onchange="previewPaymentQr(this)" />
+              <div id="adminQrPreviewWrap" class="hidden" style="text-align:center;margin:8px 0;">
+                <img id="adminQrPreviewImg" src="" alt="Payment QR" style="max-width:180px;border-radius:10px;background:#fff;padding:6px;border:1px solid var(--border);" />
+              </div>
+
+              <div class="grid-2" style="margin-top:8px;">
+                <button type="button" class="full" onclick="savePaymentSettings()">Save &amp; Sync UPI</button>
+                <button type="button" class="outline full" onclick="clearPaymentQr()">Remove QR Image</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="subFirebase" class="subfolder-box">
+            <button type="button" class="subfolder-head" onclick="toggleSubFolder('subFirebase')">
+              <span>☁️ Firebase Realtime Database Settings</span>
+              <span class="badge" id="firebaseStatusBadge">Optional</span>
+            </button>
+            <div class="subfolder-body">
+              <label>Firebase Database URL</label>
+              <input type="url" id="fbDbUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+              <label>Firebase API Key / Auth Secret (Optional)</label>
+              <input type="text" id="fbApiKey" placeholder="Optional Auth Token / API Key" />
+              <button type="button" class="full" onclick="saveFirebaseSettings()">Save &amp; Hide Firebase Settings</button>
+            </div>
+          </div>
+
+          <!-- SUB-FOLDER 1F: SLIDE HIDE / SHOW CONTROLS FOR EVERY APP SYSTEM -->
+          <div id="subSlideControls" class="subfolder-box">
+            <button type="button" class="subfolder-head" onclick="toggleSubFolder('subSlideControls')">
+              <span>🎚️ Slide Controls (Hide / Show Systems)</span>
+              <span class="badge">Controls</span>
+            </button>
+            <div class="subfolder-body">
+              <div class="toggle-row">
+                <span>Show "Forgot Password" folder in Admin Panel</span>
+                <label class="switch">
+                  <input type="checkbox" id="showForgotPanelChk" onchange="toggleForgotPanelVisibility(this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <span>Show "Forgot Password?" on Admin Sign-In screen</span>
+                <label class="switch">
+                  <input type="checkbox" id="showForgotLoginChk" onchange="toggleForgotOnLoginSetting(this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <span>Show Attendance Folder</span>
+                <label class="switch">
+                  <input type="checkbox" id="vis_folderAttendance" onchange="toggleFolderVisibilitySetting('folderAttendance', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <span>Show Homework Folder</span>
+                <label class="switch">
+                  <input type="checkbox" id="vis_folderHomework" onchange="toggleFolderVisibilitySetting('folderHomework', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <span>Show Fees &amp; Payment Folder</span>
+                <label class="switch">
+                  <input type="checkbox" id="vis_folderFees" onchange="toggleFolderVisibilitySetting('folderFees', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <span>Show Mock Test &amp; A4 Paper Folder</span>
+                <label class="switch">
+                  <input type="checkbox" id="vis_folderExam" onchange="toggleFolderVisibilitySetting('folderExam', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <span>Show 10,000+ MCQ Bank Folder</span>
+                <label class="switch">
+                  <input type="checkbox" id="vis_folderMcq" onchange="toggleFolderVisibilitySetting('folderMcq', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <span>Show In-App Classes Folder</span>
+                <label class="switch">
+                  <input type="checkbox" id="vis_folderClasses" onchange="toggleFolderVisibilitySetting('folderClasses', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== FOLDER 2: ATTENDANCE ==================== -->
+      <section id="folderAttendance" class="folder-box main-folder">
+        <button type="button" class="folder-head" onclick="toggleFolder('folderAttendance')">
+          <div class="folder-head-left">
+            <span class="folder-icon">📸</span>
+            <div class="folder-title-wrap">
+              <span class="folder-title">Attendance (Face, QR &amp; Manual)</span>
+              <span class="folder-sub" id="attCountLabel">0 records</span>
+            </div>
+          </div>
+          <span class="folder-chevron">▼</span>
+        </button>
+
+        <div class="folder-body">
+          <div class="grid-2">
+            <div id="attFormCard" class="sub-card">
+              <h3>Mark Attendance</h3>
+              <label>Select Teacher (Admin) / Student (Teacher)</label>
+              <select id="attTargetSelect"></select>
+
+              <label>Attendance Method</label>
+              <select id="attMethod" onchange="toggleFaceCam()">
+                <option value="MANUAL">Manual</option>
+                <option value="QR_CODE">QR Code Scan</option>
+                <option value="FACE_SCAN">Face Scan (Camera + Face Identifier)</option>
+              </select>
+
+              <div id="qrBox" class="hidden">
+                <label>QR Code Value / Member ID</label>
+                <input type="text" id="qrInputValue" placeholder="Scan or enter QR code ID" />
+              </div>
+
+              <div id="faceBox" class="hidden" style="margin-top:8px;">
+                <button type="button" class="outline sm" onclick="startFaceCamera()">Start Camera</button>
+                <button type="button" class="warn sm" onclick="captureFaceFrame()">Scan Face</button>
+                <p id="faceStatus" style="font-size:0.82rem;color:#6ee7b7;"></p>
+                <video id="camVideo" autoplay playsinline></video>
+                <canvas id="camCanvas" class="hidden"></canvas>
+              </div>
+
+              <label>Status</label>
+              <select id="attStatus">
+                <option value="Present">Present</option>
+                <option value="Absent">Absent</option>
+                <option value="Late">Late</option>
+              </select>
+              <button type="button" class="full" onclick="saveAttendance()">Mark Attendance</button>
+            </div>
+
+            <div class="table-wrap">
+              <h3>Attendance Records</h3>
+              <table>
+                <thead><tr><th>Date/Time</th><th>Name</th><th>Role</th><th>Method</th><th>Status</th></tr></thead>
+                <tbody id="attendanceBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== FOLDER 3: HOMEWORK ==================== -->
+      <section id="folderHomework" class="folder-box main-folder">
+        <button type="button" class="folder-head" onclick="toggleFolder('folderHomework')">
+          <div class="folder-head-left">
+            <span class="folder-icon">📚</span>
+            <div class="folder-title-wrap">
+              <span class="folder-title">Homework &amp; Notices</span>
+              <span class="folder-sub" id="hwCountLabel">0 posts</span>
+            </div>
+          </div>
+          <span class="folder-chevron">▼</span>
+        </button>
+
+        <div class="folder-body">
+          <div id="hwCreatorBox" class="sub-card">
+            <div class="grid-2">
+              <div>
+                <label for="hwClassSelect">Select Class (ক্লাস বেছে নিন)</label>
+                <select id="hwClassSelect">
+                <option value="All Classes">All Classes (সকল ক্লাস)</option>
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10 (Madhyamik)">Class 10 (Madhyamik)</option>
+                <option value="Class 11">Class 11</option>
+                <option value="Class 12 (HS)">Class 12 (HS)</option>
+                <option value="Competitive / Spoken English">Competitive / Spoken English</option>
+                <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label for="hwSubjectSelect">Select Subject (বিষয় বেছে নিন)</label>
+                <select id="hwSubjectSelect" onchange="toggleCustomSubjectInput()">
+                <option value="Bengali (বাংলা)">Bengali (বাংলা)</option>
+                <option value="English">English</option>
+                <option value="Mathematics (গণিত)">Mathematics (গণিত)</option>
+                <option value="Physical Science (ভৌত বিজ্ঞান)">Physical Science (ভৌত বিজ্ঞান)</option>
+                <option value="Life Science (জীবন বিজ্ঞান)">Life Science (জীবন বিজ্ঞান)</option>
+                <option value="Science (বিজ্ঞান)">Science (বিজ্ঞান)</option>
+                <option value="History (ইতিহাস)">History (ইতিহাস)</option>
+                <option value="Geography (ভূগোল)">Geography (ভূগোল)</option>
+                <option value="Computer / ICT">Computer / ICT</option>
+                <option value="Physics">Physics</option>
+                <option value="Chemistry">Chemistry</option>
+                <option value="Biology">Biology</option>
+                <option value="Accountancy / Commerce">Accountancy / Commerce</option>
+                <option value="General Knowledge">General Knowledge</option>
+                <option value="Notice / General">Notice / General</option>
+                <option value="Other">Other (Custom Subject)</option>
+                </select>
+              </div>
+            </div>
+            <div id="hwCustomSubjectWrap" class="hidden">
+              <label for="hwCustomSubject">Custom Subject Name (নিজের বিষয় লিখুন)</label>
+              <input type="text" id="hwCustomSubject" placeholder="e.g. Sanskrit, Political Science, Reasoning..." />
+            </div>
+            <label for="hwTitle">Assignment Title / Chapter (অ্যাসাইনমেন্টের শিরোনাম)</label>
+            <input type="text" id="hwTitle" placeholder="e.g. Chapter 3 Exercise / Home Task" />
+            <label for="hwText">Text Assignment / Notice</label>
+            <textarea id="hwText" placeholder="Write homework instructions..."></textarea>
+            <div class="grid-2">
+              <div>
+                <label for="hwImageFile">Attach Image</label>
+                <input type="file" id="hwImageFile" accept="image/*" />
+              </div>
+              <div>
+                <label for="hwPdfFile">Attach PDF</label>
+                <input type="file" id="hwPdfFile" accept="application/pdf" />
+              </div>
+            </div>
+            <button type="button" class="full" onclick="publishHomework()">Publish Class &amp; Subject Assignment</button>
+            <div class="grid-2" style="margin-top:6px;">
+              <button type="button" class="outline full sm" onclick="shareLastHomework('WHATSAPP')">Share Last on WhatsApp</button>
+              <button type="button" class="outline full sm" onclick="shareLastHomework('TELEGRAM')">Share Last on Telegram</button>
+            </div>
+          </div>
+
+          <!-- CLASS-WISE & SUBJECT-WISE FILTER BAR -->
+          <div class="sub-card" style="margin-top:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <strong>🔍 Filter Assignments (Class &amp; Subject)</strong>
+              <button type="button" class="outline sm" style="margin:0;" onclick="resetHomeworkFilters()">Show All</button>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="hwFilterClass">Filter by Class</label>
+                <select id="hwFilterClass" onchange="renderHomeworkFeed()">
+                  <option value="ALL">All Classes (সব ক্লাস)</option>
+                <option value="All Classes">All Classes (সকল ক্লাস)</option>
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10 (Madhyamik)">Class 10 (Madhyamik)</option>
+                <option value="Class 11">Class 11</option>
+                <option value="Class 12 (HS)">Class 12 (HS)</option>
+                <option value="Competitive / Spoken English">Competitive / Spoken English</option>
+                <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label for="hwFilterSubject">Filter by Subject</label>
+                <select id="hwFilterSubject" onchange="renderHomeworkFeed()">
+                  <option value="ALL">All Subjects (সব বিষয়)</option>
+                <option value="Bengali (বাংলা)">Bengali (বাংলা)</option>
+                <option value="English">English</option>
+                <option value="Mathematics (গণিত)">Mathematics (গণিত)</option>
+                <option value="Physical Science (ভৌত বিজ্ঞান)">Physical Science (ভৌত বিজ্ঞান)</option>
+                <option value="Life Science (জীবন বিজ্ঞান)">Life Science (জীবন বিজ্ঞান)</option>
+                <option value="Science (বিজ্ঞান)">Science (বিজ্ঞান)</option>
+                <option value="History (ইতিহাস)">History (ইতিহাস)</option>
+                <option value="Geography (ভূগোল)">Geography (ভূগোল)</option>
+                <option value="Computer / ICT">Computer / ICT</option>
+                <option value="Physics">Physics</option>
+                <option value="Chemistry">Chemistry</option>
+                <option value="Biology">Biology</option>
+                <option value="Accountancy / Commerce">Accountancy / Commerce</option>
+                <option value="General Knowledge">General Knowledge</option>
+                <option value="Notice / General">Notice / General</option>
+                <option value="Other">Other (Custom Subject)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <h3>Assignments Feed</h3>
+          <div id="homeworkFeed"></div>
+        </div>
+      </section>
+
+      <!-- ==================== FOLDER 4: FEES & PAYMENT ==================== -->
+      <section id="folderFees" class="folder-box main-folder">
+        <button type="button" class="folder-head" onclick="toggleFolder('folderFees')">
+          <div class="folder-head-left">
+            <span class="folder-icon">💳</span>
+            <div class="folder-title-wrap">
+              <span class="folder-title">Fees &amp; Payment (PhonePe / Razorpay)</span>
+              <span class="folder-sub" id="feeCountLabel">0 receipts</span>
+            </div>
+          </div>
+          <span class="folder-chevron">▼</span>
+        </button>
+
+        <div class="folder-body">
+          <!-- DIRECT PHONEPE / UPI FEE PAYMENT CARD (VISIBLE FOR STUDENTS & PARENTS TOO) -->
+          <div id="directUpiPayCard" class="sub-card" style="margin-bottom:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <strong>📲 Direct Fee Payment (PhonePe / UPI)</strong>
+              <span class="badge" id="activeUpiBadge">7797901251@ybl</span>
+            </div>
+            <div id="publicQrWrap" class="hidden" style="text-align:center;margin:8px 0;">
+              <img id="publicQrImg" src="" alt="PhonePe QR" style="max-width:190px;border-radius:12px;background:#fff;padding:6px;border:2px solid var(--accent);" />
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="quickPayAmount">Enter Fee Amount (INR ₹)</label>
+                <input type="number" id="quickPayAmount" placeholder="e.g. 500" />
+              </div>
+              <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;">
+                <button type="button" class="full" style="margin:0;" onclick="payNowViaPhonePe()">Pay Now via PhonePe / UPI</button>
+                <button type="button" class="outline full sm" style="margin:0;" onclick="copyActiveUpiId()">Copy UPI ID</button>
+              </div>
+            </div>
+            <button type="button" id="publicRazorpayBtn" class="secondary full sm hidden" style="margin-top:8px;" onclick="openRazorpayLink()">Pay via Razorpay Link</button>
+          </div>
+
+          <div class="grid-2">
+            <div id="feeCreatorBox" class="sub-card">
+              <label>Payer (Student or Teacher)</label>
+              <select id="feePayerSelect"></select>
+              <label>Billing Cycle</label>
+              <select id="feeCycle">
+                <option value="Daily">Daily</option>
+                <option value="Monthly">Monthly</option>
+                <option value="Yearly">Yearly</option>
+              </select>
+              <label>Amount (INR ₹)</label>
+              <input type="number" id="feeAmount" placeholder="e.g. 500" />
+              <label>Payment Option</label>
+              <select id="feeGateway">
+                <option value="PhonePe">PhonePe</option>
+                <option value="Razorpay">Razorpay</option>
+                <option value="Cash">Cash / Offline</option>
+              </select>
+              <button type="button" onclick="generateFeeBill()">Generate Bill</button>
+              <button type="button" class="outline" onclick="openPaymentGateway()">Pay PhonePe / Razorpay</button>
+            </div>
+            <div id="receiptArea"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Receipt #</th><th>Name</th><th>Cycle</th><th>Amount</th><th>Mode</th><th>Date</th></tr></thead>
+              <tbody id="feeLedgerBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== FOLDER 5: MOCK TEST & A4 QUESTION PAPER ==================== -->
+      <section id="folderExam" class="folder-box main-folder">
+        <button type="button" class="folder-head" onclick="toggleFolder('folderExam')">
+          <div class="folder-head-left">
+            <span class="folder-icon">📝</span>
+            <div class="folder-title-wrap">
+              <span class="folder-title">Mock Test &amp; A4 Question Paper</span>
+              <span class="folder-sub">30 / 50 / 70 / 90 Marks Builder &amp; Online Test</span>
+            </div>
+          </div>
+          <span class="folder-chevron">▼</span>
+        </button>
+
+        <div class="folder-body">
+          <div id="examCreatorPanel" class="grid-2 no-print">
+            <div class="sub-card">
+              <h3>Add / AI Extract Questions</h3>
+              <label>Question Type</label>
+              <select id="qType">
+                <option value="MCQ">Online MCQ</option>
+                <option value="SHORT">Short Answer</option>
+                <option value="ESSAY">Essay Answer</option>
+                <option value="WRITTEN">Written Answer</option>
+              </select>
+              <label>Marks</label>
+              <select id="qMarks">
+                <option value="1">1 Mark</option>
+                <option value="2">2 Marks</option>
+                <option value="5">5 Marks</option>
+                <option value="10">10 Marks</option>
+              </select>
+              <label>Question Text</label>
+              <textarea id="qText" placeholder="Enter question..."></textarea>
+              <label>Upload PDF or Image (AI Extract)</label>
+              <input type="file" id="qSourceFile" accept="image/*,application/pdf" />
+              <button type="button" class="outline" onclick="extractQuestionsFromFile()">AI Extract</button>
+              <button type="button" onclick="addQuestionToPool()">Add Question</button>
+            </div>
+
+            <div class="sub-card">
+              <h3>Build A4 PDF Paper</h3>
+              <label>Paper Total Marks</label>
+              <select id="targetPaperMarks" onchange="renderQuestionPool()">
+                <option value="30">30 Marks Paper</option>
+                <option value="50">50 Marks Paper</option>
+                <option value="70">70 Marks Paper</option>
+                <option value="90">90 Marks Paper</option>
+              </select>
+              <p id="selectedMarksSummary" style="font-weight:700;color:#6ee7b7;"></p>
+              <button type="button" class="full" onclick="buildA4QuestionPaper()">Preview &amp; Download A4 Paper</button>
+              <button type="button" class="outline full" onclick="startOnlineMockTest()">Start Online Mock Test</button>
+            </div>
+          </div>
+
+          <div class="table-wrap no-print">
+            <table>
+              <thead><tr><th>Select</th><th>Type</th><th>Marks</th><th>Question</th><th>Delete</th></tr></thead>
+              <tbody id="questionPoolBody"></tbody>
+            </table>
+          </div>
+
+          <div id="a4PaperPreview" class="a4-paper hidden"></div>
+
+          <div id="mockTestRunner" class="sub-card hidden no-print" style="margin-top:14px;">
+            <h3>Online Mock Test</h3>
+            <div id="mockTestQuestions"></div>
+            <button type="button" onclick="submitMockTest()">Submit Test</button>
+            <p id="mockTestResult" style="font-weight:700;color:#6ee7b7;"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== FOLDER 6: 2,00,000+ MCQ PRACTICE & TIMED MOCK TEST ==================== -->
+      <section id="folderMcq" class="folder-box main-folder">
+        <button type="button" class="folder-head" onclick="toggleFolder('folderMcq')">
+          <div class="folder-head-left">
+            <span class="folder-icon">🧠</span>
+            <div class="folder-title-wrap">
+              <span class="folder-title">2,00,000+ MCQ Practice &amp; Timed Mock Test</span>
+              <span class="folder-sub" id="mcqCountLabel">2,00,000+ Offline + Cloud MCQs Ready</span>
+            </div>
+          </div>
+          <span class="folder-chevron">▼</span>
+        </button>
+
+        <div class="folder-body">
+          <!-- 1. TIMED MOCK TEST LAUNCHER (STUDENTS, TEACHERS & ADMINS) -->
+          <div id="timedMockLauncher" class="sub-card" style="margin-bottom:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <strong>⏱️ Start Timed Mock Test (টাইমারসহ মক টেস্ট)</strong>
+              <span class="badge" id="customMcqCountBadge">0 Custom Uploaded</span>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="mockClassSelect">Select Class (ক্লাস)</label>
+                <select id="mockClassSelect">
+                <option value="ALL">All Classes (সকল ক্লাস)</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10 (Madhyamik)">Class 10 (Madhyamik)</option>
+                <option value="Class 11">Class 11</option>
+                <option value="Class 12 (HS)">Class 12 (HS)</option>
+                <option value="Competitive / ANM-GNM / WBCS">Competitive / ANM-GNM / WBCS</option>
+                </select>
+              </div>
+              <div>
+                <label for="mockSubjectSelect">Select Subject (বিষয়)</label>
+                <select id="mockSubjectSelect">
+                <option value="ALL">All Subjects (সব বিষয় · 2,00,000+)</option>
+                <option value="Mathematics (গণিত)">Mathematics (গণিত · 40,000)</option>
+                <option value="Reasoning & Mental Ability">Reasoning &amp; Mental Ability (30,000)</option>
+                <option value="Physical Science (ভৌত বিজ্ঞান)">Physical Science (ভৌত বিজ্ঞান · 25,000)</option>
+                <option value="Life Science (জীবন বিজ্ঞান)">Life Science (জীবন বিজ্ঞান · 20,000)</option>
+                <option value="Bengali (বাংলা)">Bengali (বাংলা · 20,000)</option>
+                <option value="English">English (25,000)</option>
+                <option value="History (ইতিহাস)">History (ইতিহাস · 15,000)</option>
+                <option value="Geography (ভূগোল)">Geography (ভূগোল · 15,000)</option>
+                <option value="Computer / ICT & GK">Computer / ICT &amp; GK (10,000)</option>
+                <option value="CUSTOM_ONLY">Admin Uploaded MCQs Only</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div>
+                <label for="mockQuestionCount">Questions (প্রশ্ন সংখ্যা)</label>
+                <select id="mockQuestionCount">
+                  <option value="10">10 Questions</option>
+                  <option value="20" selected>20 Questions</option>
+                  <option value="30">30 Questions</option>
+                  <option value="50">50 Questions</option>
+                  <option value="100">100 Questions</option>
+                </select>
+              </div>
+              <div>
+                <label for="mockTimerMinutes">Timer (সময়)</label>
+                <select id="mockTimerMinutes">
+                  <option value="10">10 Minutes</option>
+                  <option value="15" selected>15 Minutes</option>
+                  <option value="30">30 Minutes</option>
+                  <option value="60">60 Minutes</option>
+                  <option value="0">No Timer (Practice)</option>
+                </select>
+              </div>
+              <div>
+                <label for="mockNegativeMark">Negative Marking</label>
+                <select id="mockNegativeMark">
+                  <option value="0" selected>No Negative (0)</option>
+                  <option value="0.25">-0.25 per wrong</option>
+                  <option value="0.33">-0.33 per wrong</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" class="full" style="margin-top:8px;" onclick="startTimedMockPractice()">🚀 Start Live Mock Test Now</button>
+          </div>
+
+          <!-- 2. LIVE TIMED MOCK TEST ARENA -->
+          <div id="timedMockArena" class="sub-card hidden" style="margin-bottom:14px;">
+            <div class="mock-timer-bar">
+              <div>
+                <strong id="timedMockTitle">Live Mock Test</strong>
+                <div style="font-size:0.78rem;color:var(--muted);" id="timedMockMeta">0 / 20 Answered</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="timedMockClock" class="timer-pill">15:00</span>
+                <button type="button" class="danger sm" style="margin:0;" onclick="cancelTimedMockPractice()">Quit</button>
+              </div>
+            </div>
+            <div id="timedMockQuestionsWrap"></div>
+            <button type="button" class="full" onclick="submitTimedMockPractice(false)">✅ Submit Mock Test &amp; View Result</button>
+          </div>
+
+          <!-- 3. MOCK TEST INSTANT SCORECARD & ANSWER REVIEW -->
+          <div id="timedMockResultBox" class="sub-card hidden" style="margin-bottom:14px;"></div>
+
+          <!-- 4. ADMIN / TEACHER BULK UPLOAD (CSV / JSON) & SINGLE CUSTOM MCQ STUDIO -->
+          <div id="mcqAddBar" class="sub-card" style="margin-bottom:12px;">
+            <strong style="display:block;margin-bottom:8px;">📤 Admin / Teacher: Add or Bulk Upload Real Questions (CSV / JSON)</strong>
+            <div class="grid-2">
+              <div>
+                <label for="newBankClass">Class</label>
+                <select id="newBankClass">
+                <option value="ALL">All Classes (সকল ক্লাস)</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10 (Madhyamik)">Class 10 (Madhyamik)</option>
+                <option value="Class 11">Class 11</option>
+                <option value="Class 12 (HS)">Class 12 (HS)</option>
+                <option value="Competitive / ANM-GNM / WBCS">Competitive / ANM-GNM / WBCS</option>
+                </select>
+              </div>
+              <div>
+                <label for="newBankSubject">Subject</label>
+                <select id="newBankSubject">
+                  <option value="Mathematics (গণিত)">Mathematics (গণিত)</option>
+                  <option value="Reasoning & Mental Ability">Reasoning &amp; Mental Ability</option>
+                  <option value="Physical Science (ভৌত বিজ্ঞান)">Physical Science (ভৌত বিজ্ঞান)</option>
+                  <option value="Life Science (জীবন বিজ্ঞান)">Life Science (জীবন বিজ্ঞান)</option>
+                  <option value="Bengali (বাংলা)">Bengali (বাংলা)</option>
+                  <option value="English">English</option>
+                  <option value="History (ইতিহাস)">History (ইতিহাস)</option>
+                  <option value="Geography (ভূগোল)">Geography (ভূগোল)</option>
+                  <option value="Computer / ICT & GK">Computer / ICT &amp; GK</option>
+                </select>
+              </div>
+            </div>
+            <label for="newBankQ">Question Text</label>
+            <input type="text" id="newBankQ" placeholder="Enter your real exam question..." />
+            <div class="grid-2">
+              <input type="text" id="newBankOptA" placeholder="Option A (Correct Answer by default)" />
+              <input type="text" id="newBankOptB" placeholder="Option B" />
+              <input type="text" id="newBankOptC" placeholder="Option C" />
+              <input type="text" id="newBankOptD" placeholder="Option D" />
+            </div>
+            <div class="grid-2" style="margin-top:4px;">
+              <div>
+                <label for="newBankCorrectKey">Correct Option</label>
+                <select id="newBankCorrectKey">
+                  <option value="A">Option A</option>
+                  <option value="B">Option B</option>
+                  <option value="C">Option C</option>
+                  <option value="D">Option D</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="button" class="full" style="margin:0;" onclick="addBankMcq()">+ Add Single MCQ &amp; Sync</button>
+              </div>
+            </div>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+
+            <label for="bulkMcqFileInput"><strong>Bulk Upload Excel CSV / JSON File (হাজার হাজার প্রশ্ন একসাথে আপলোড করুন)</strong></label>
+            <p style="font-size:0.78rem;color:var(--muted);margin:4px 0 8px;">CSV columns: <code>Class,Subject,Question,OptionA,OptionB,OptionC,OptionD,Answer</code> (Excel-এ বানিয়ে CSV UTF-8 সেভ করে আপলোড করুন)</p>
+            <input type="file" id="bulkMcqFileInput" accept=".csv,.json,.txt" />
+            <div class="grid-2" style="margin-top:6px;">
+              <button type="button" class="full" style="margin:0;" onclick="handleBulkMcqUpload()">📥 Bulk Upload &amp; Cloud Sync</button>
+              <button type="button" class="outline full sm" style="margin:0;" onclick="downloadSampleMcqCsv()">⬇️ Download Sample CSV Template</button>
+            </div>
+          </div>
+
+          <!-- 5. BROWSE & SEARCH ALL 2,00,000+ QUESTIONS -->
+          <div class="sub-card" style="margin-bottom:12px;">
+            <strong>🔎 Browse &amp; Search 2,00,000+ Question Bank</strong>
+            <div class="grid-2" style="margin-top:6px;">
+              <select id="mcqBrowseClass" onchange="resetMcqPageAndRender()">
+                <option value="ALL">All Classes (সকল ক্লাস)</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10 (Madhyamik)">Class 10 (Madhyamik)</option>
+                <option value="Class 11">Class 11</option>
+                <option value="Class 12 (HS)">Class 12 (HS)</option>
+                <option value="Competitive / ANM-GNM / WBCS">Competitive / ANM-GNM / WBCS</option>
+              </select>
+              <select id="mcqBrowseSubject" onchange="resetMcqPageAndRender()">
+                <option value="ALL">All Subjects (সব বিষয় · 2,00,000+)</option>
+                <option value="Mathematics (গণিত)">Mathematics (গণিত · 40,000)</option>
+                <option value="Reasoning & Mental Ability">Reasoning &amp; Mental Ability (30,000)</option>
+                <option value="Physical Science (ভৌত বিজ্ঞান)">Physical Science (ভৌত বিজ্ঞান · 25,000)</option>
+                <option value="Life Science (জীবন বিজ্ঞান)">Life Science (জীবন বিজ্ঞান · 20,000)</option>
+                <option value="Bengali (বাংলা)">Bengali (বাংলা · 20,000)</option>
+                <option value="English">English (25,000)</option>
+                <option value="History (ইতিহাস)">History (ইতিহাস · 15,000)</option>
+                <option value="Geography (ভূগোল)">Geography (ভূগোল · 15,000)</option>
+                <option value="Computer / ICT & GK">Computer / ICT &amp; GK (10,000)</option>
+                <option value="CUSTOM_ONLY">Admin Uploaded MCQs Only</option>
+              </select>
+            </div>
+            <input type="text" id="mcqSearchInput" oninput="resetMcqPageAndRender()" placeholder="Search keyword, subject, or jump to ID (e.g. MCQ_125000)..." style="margin-top:6px;" />
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Class / Subject</th><th>Question</th><th>Answer</th><th>Actions</th></tr></thead>
+                <tbody id="mcqBankBody"></tbody>
+              </table>
+            </div>
+            <div class="pager-bar">
+              <button type="button" class="outline sm" style="margin:0;" onclick="changeMcqPage(-1)">◀ Prev</button>
+              <span id="mcqPageInfo" style="font-size:0.82rem;color:var(--muted);">Page 1</span>
+              <button type="button" class="outline sm" style="margin:0;" onclick="changeMcqPage(1)">Next ▶</button>
+            </div>
+          </div>
+
+          <!-- 6. RECENT MOCK TEST SCORES -->
+          <div class="sub-card">
+            <strong>🏆 Recent Mock Test Results</strong>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Student</th><th>Class / Subject</th><th>Score</th><th>Accuracy</th><th>Date</th></tr></thead>
+                <tbody id="mockResultsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== FOLDER 7: IN-APP CLASSES (PIC 3 STYLE) ==================== -->
+      <section id="folderClasses" class="folder-box main-folder">
+        <button type="button" class="folder-head" onclick="toggleFolder('folderClasses')">
+          <div class="folder-head-left">
+            <span class="folder-icon">🎥</span>
+            <div class="folder-title-wrap">
+              <span class="folder-title">In-App Live &amp; Recorded Classes</span>
+              <span class="folder-sub" id="classCountLabel">0 classes</span>
+            </div>
+          </div>
+          <span class="folder-chevron">▼</span>
+        </button>
+
+        <div class="folder-body">
+          <div id="classCreatorBox" class="sub-card">
+            <label>Class Title</label>
+            <input type="text" id="classTitle" placeholder="e.g. Science Live Class" />
+
+            <label>Platform</label>
+            <select id="classPlatform">
+              <option value="YouTube">YouTube</option>
+              <option value="Google Drive">Google Drive</option>
+              <option value="Telegram">Telegram</option>
+              <option value="Instagram">Instagram</option>
+              <option value="Facebook">Facebook</option>
+              <option value="Zoom">Zoom</option>
+            </select>
+
+            <label>Link (YouTube, Drive, Telegram, Instagram, Facebook, Zoom)</label>
+            <input type="url" id="classUrl" placeholder="https://..." />
+
+            <label>Date and time (optional)</label>
+            <input type="text" id="classDateTime" placeholder="e.g. Sat 5 PM" />
+
+            <button type="button" class="full" onclick="addClassLink()">Add class</button>
+          </div>
+
+          <div class="sub-card">
+            <h3 id="classesHeadingCount">Classes (0)</h3>
+            <div id="classListArea"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- IN-APP EMBEDDED PLAYER MODAL -->
+  <div id="inAppModal" class="inapp-modal hidden">
+    <div class="inapp-header">
+      <strong id="inAppModalTitle">Bujhar Coaching Centre</strong>
+      <button type="button" class="danger sm" style="margin:0;" onclick="closeInAppPlayer()">Close Inside App</button>
+    </div>
+    <iframe id="inAppIframe" class="inapp-frame" allow="camera; microphone; fullscreen; autoplay"></iframe>
+  </div>
+
+  <script src="firebase-sync.js"></script>
+  <script src="mcq-engine-200k.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
