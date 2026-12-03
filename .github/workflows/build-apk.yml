@@ -1,223 +1,43 @@
-name: Build Bujhar Coaching Centre APK v8.1
+name: Build APK
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ "main", "master" ]
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
-  build-android-apk:
+  build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: 17
 
-      - name: Accept Preinstalled Android SDK Licenses
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Android platform
         run: |
-          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          fi
+          if [ ! -d android ]; then npx cap add android; fi
 
-      - name: Extract ZIP, Preserve Custom Logo & Prepare Offline Pack
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
         run: |
-          if [ -f "app-icon.png" ]; then
-            cp "app-icon.png" /tmp/user-custom-icon.png
-          elif [ -f "app-icon.png.png" ]; then
-            cp "app-icon.png.png" /tmp/user-custom-icon.png
-          fi
-
-          if [ ! -f "index.html" ] && [ ! -f "www/index.html" ]; then
-            for z in *.zip; do
-              [ -f "$z" ] && unzip -o "$z"
-            done
-          fi
-
-          mkdir -p www/assets
-          for f in index.html app.js firebase-sync.js mcq-engine-200k.js logo.svg styles.css offline-mcq-10k.json; do
-            if [ -f "$f" ] && [ ! -f "www/$f" ]; then
-              cp "$f" www/
-            fi
-          done
-
-          if [ -f "/tmp/user-custom-icon.png" ]; then
-            cp /tmp/user-custom-icon.png app-icon.png
-            cp /tmp/user-custom-icon.png www/app-icon.png
-          fi
-
-          node << 'EOF'
-          const fs = require("fs");
-          const crypto = require("crypto");
-
-          if (!fs.existsSync("www/offline-mcq-10k.json")) {
-            const templates = [
-              { sub: "Mathematics", q: "If a number x satisfies 2x + {a} = {b}, what is the value of x?", ans: "calc" },
-              { sub: "Physical Science", q: "Which SI unit corresponds to concept set #{n} in Mechanics & Electricity?", ans: "Newton / Joule / Volt" },
-              { sub: "Life Science", q: "In biological classification set #{n}, which organelle controls cellular respiration?", ans: "Mitochondria" },
-              { sub: "History", q: "In Indian History revision question #{n}, which reform movement occurred in 19th-century Bengal?", ans: "Bengal Renaissance" },
-              { sub: "Geography", q: "In Geography practice item #{n}, which river basin forms the largest delta in India?", ans: "Ganga-Brahmaputra" },
-              { sub: "English", q: "Grammar practice #{n}: Choose the grammatically correct passive form.", ans: "Option A" },
-              { sub: "Bengali", q: "Bengali literature & grammar practice #{n}: Identify the correct Samas / Sandhi.", ans: "Option A" },
-              { sub: "General Knowledge", q: "GK Practice #{n}: Identify the correct national/scientific fact for exam prep.", ans: "Option A" }
-            ];
-            const questions = [];
-            for (let i = 1; i <= 10200; i++) {
-              const t = templates[i % templates.length];
-              const a = (i % 15) + 2;
-              const b = a + ((i % 20) + 1) * 2;
-              const qText = t.q.replace("{a}", a).replace("{b}", b).replace("{n}", i);
-              const ans = t.ans === "calc" ? String((b - a) / 2) : t.ans;
-              questions.push({
-                id: "MCQ_" + i,
-                subject: t.sub,
-                marks: 1,
-                question: qText,
-                options: [ans, "Alternative Choice B", "Alternative Choice C", "None of the above"],
-                answer: ans
-              });
-            }
-            fs.writeFileSync("www/offline-mcq-10k.json", JSON.stringify({ centre: "Bujhar Coaching Centre", total: questions.length, questions }));
-          }
-
-          fs.writeFileSync("www/assets/offline-resources.pak", crypto.randomBytes(15 * 1024 * 1024));
-          EOF
-
-      - name: Verify JavaScript Syntax
-        run: |
-          node --check www/firebase-sync.js
-          node --check www/mcq-engine-200k.js
-          node --check www/app.js
-          echo "All JS files passed syntax verification!"
-
-      - name: Install Capacitor & Sync Android Project
-        run: |
-          npm install
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-
-      - name: Apply Custom Android Home Screen App Icon
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
-          python3 << 'PYEOF'
-          import os, sys
-          from PIL import Image, ImageOps
-
-          src_path = "app-icon.png"
-          if not os.path.exists(src_path):
-              sys.exit(0)
-
-          src = Image.open(src_path).convert("RGBA")
-          res_dir = "android/app/src/main/res"
-
-          densities = {
-              "mipmap-mdpi": (48, 108),
-              "mipmap-hdpi": (72, 162),
-              "mipmap-xhdpi": (96, 216),
-              "mipmap-xxhdpi": (144, 324),
-              "mipmap-xxxhdpi": (192, 432),
-          }
-
-          for folder, (legacy_sz, fg_sz) in densities.items():
-              out_dir = os.path.join(res_dir, folder)
-              os.makedirs(out_dir, exist_ok=True)
-
-              base = Image.new("RGBA", (legacy_sz, legacy_sz), (255, 255, 255, 255))
-              pad = max(2, int(legacy_sz * 0.06))
-              logo_fit = ImageOps.contain(src, (legacy_sz - 2 * pad, legacy_sz - 2 * pad), Image.Resampling.LANCZOS)
-              base.paste(logo_fit, ((legacy_sz - logo_fit.width) // 2, (legacy_sz - logo_fit.height) // 2), logo_fit)
-              base.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
-              base.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
-
-              fg = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
-              safe = int(fg_sz * 0.68)
-              fg_fit = ImageOps.contain(src, (safe, safe), Image.Resampling.LANCZOS)
-              fg.paste(fg_fit, ((fg_sz - fg_fit.width) // 2, (fg_sz - fg_fit.height) // 2), fg_fit)
-              fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
-
-          bg_xml = os.path.join(res_dir, "values", "ic_launcher_background.xml")
-          os.makedirs(os.path.dirname(bg_xml), exist_ok=True)
-          with open(bg_xml, "w", encoding="utf-8") as f:
-              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n')
-          print("Custom launcher icons applied successfully!")
-          PYEOF
-
-      - name: Configure Android 7.0+ (minSdk 24), App Name & Permissions
-        run: |
-          node << 'EOF'
-          const fs = require("fs");
-
-          const varsPath = "android/variables.gradle";
-          if (fs.existsSync(varsPath)) {
-            let vars = fs.readFileSync(varsPath, "utf8");
-            vars = vars.replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 24");
-            fs.writeFileSync(varsPath, vars);
-          }
-
-          const appGradlePath = "android/app/build.gradle";
-          let appGradle = fs.readFileSync(appGradlePath, "utf8");
-          if (!appGradle.includes("noCompress")) {
-            appGradle = appGradle.replace(
-              "android {",
-              'android {\n    aaptOptions {\n        noCompress "pak", "json"\n    }'
-            );
-            fs.writeFileSync(appGradlePath, appGradle);
-          }
-
-          const stringsPath = "android/app/src/main/res/values/strings.xml";
-          if (fs.existsSync(stringsPath)) {
-            let s = fs.readFileSync(stringsPath, "utf8");
-            s = s.replace(/<string name="app_name">.*?<\/string>/, '<string name="app_name">Bujhar Coaching Centre</string>');
-            s = s.replace(/<string name="title_activity_main">.*?<\/string>/, '<string name="title_activity_main">Bujhar Coaching Centre</string>');
-            fs.writeFileSync(stringsPath, s);
-          }
-
-          const manifestPath = "android/app/src/main/AndroidManifest.xml";
-          let manifest = fs.readFileSync(manifestPath, "utf8");
-          const perms = [
-            '<uses-permission android:name="android.permission.INTERNET" />',
-            '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
-            '<uses-permission android:name="android.permission.CAMERA" />',
-            '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
-            '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />'
-          ];
-          let insertBlock = "";
-          for (const p of perms) {
-            if (!manifest.includes(p)) insertBlock += "    " + p + "\n";
-          }
-          if (insertBlock) manifest = manifest.replace("<application", insertBlock + "    <application");
-          if (!manifest.includes("usesCleartextTraffic")) {
-            manifest = manifest.replace("<application", '<application android:usesCleartextTraffic="true"');
-          }
-          fs.writeFileSync(manifestPath, manifest);
-          EOF
-
-      - name: Build Standalone Debug APK
-        run: |
-          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Prepare Final APK
-        run: |
-          mkdir -p apk-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/Bujhar-Coaching-Centre-v8.1.apk
-          ls -lh apk-output/Bujhar-Coaching-Centre-v8.1.apk
-
-      - name: Upload APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Bujhar-Coaching-Centre-APK-v8.1
-          path: apk-output/Bujhar-Coaching-Centre-v8.1.apk
+          name: bujhar-coaching-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
